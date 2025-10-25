@@ -1,0 +1,64 @@
+
+
+import telebot
+import json
+
+from telebot import types
+import datetime
+import random
+
+
+TOKEN = "8475468565:AAGitD7jXzLFhG0Bc2sSggqt2f0wGWZqceY"
+bot = telebot.TeleBot(TOKEN)
+userinfo = {}
+
+
+@bot.message_handler(commands=["start"])
+def handle_start(message):
+    bot.send_message(message.chat.id, "Бот запущен.", reply_markup=buttons())
+
+def buttons():
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=False)
+    btn1 = types.KeyboardButton("Меню")
+    btn2 = types.KeyboardButton("Корзина")
+
+
+    markup.add(btn1, btn2)
+    return markup
+
+@bot.message_handler(commands=["add_info"])
+def add_info(message):
+    chat_id = message.chat.id
+    userinfo[chat_id] = {}
+    bot.send_message(message.chat.id, "Введите имя.")
+    bot.register_next_step_handler(message, save_name)
+
+def save_name(message):
+    chat_id = message.chat.id
+    userinfo[chat_id]["name"] = message.text
+    bot.send_message(message.chat.id, "Введите телефон.")
+    bot.register_next_step_handler(message, save_phone)
+
+def save_phone(message):
+    try:
+        chat_id = message.chat.id
+        userinfo[chat_id]["phone"] = int(message.text)
+        bot.send_message(message.chat.id, "Ваши данные сохранены")
+    except:
+        print("Не правильно введен номер")
+
+
+    data = []
+    with open("data2.json", "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    newdict = {"id": chat_id, "name": userinfo[chat_id]["name"], "phone": userinfo[chat_id]["phone"]}
+    data["clients"].append(newdict)
+
+    with open("data2.json", "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+
+
+
+
+bot.infinity_polling()
